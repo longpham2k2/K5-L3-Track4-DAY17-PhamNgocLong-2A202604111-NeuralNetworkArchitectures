@@ -25,11 +25,23 @@ Khi xáo cố định các pixel (`--permute`), `raw_mlp` gần như không bị
 | Model | Config | val_acc | val_shift4 | params | p95_ms | train_s |
 |---|---|---:|---:|---:|---:|---:|
 | cnn | w8-flatten | 98.38% | 61.38% | 9,098 | 0.150 | 9.8 |
+| cnn | w8-flatten-aug2 | 98.04% | 90.94% | 9,098 | 0.163 | 10.4 |
+| cnn | w8-flatten-bn | 98.14% | 63.80% | 9,146 | 0.197 | 11.0 |
+| lstm | default | 97.08% | 49.88% | 24,714 | 0.239 | 6.2 |
 
-Thêm một dòng cho mỗi cấu hình thử ở Bước 3. So ít nhất một kiến trúc khác với CNN gốc và nêu sự đánh đổi.
+* **Lọc theo ngưỡng `val_acc`:** CNN gốc đạt `98.38%`, nên ngưỡng tối thiểu (giảm tối đa 0,5 điểm phần trăm) là `97.88%`. Hai cấu hình đạt ngưỡng là `cnn w8-flatten-aug2` (`98.04%`) và `cnn w8-flatten-bn` (`98.14%`).
+* **So sánh kiến trúc khác (`lstm`) và sự đánh đổi:** `lstm` đọc ảnh tuần tự 28 hàng nên train nhanh hơn CNN (`6.2s` so với `9.8s`), nhưng có số tham số gấp 2,7 lần (`24,714` so với `9,098`), độ trễ suy luận `p95_ms` cao hơn (`0.239 ms` so với `0.150 ms`), và cả `val_acc` (`97.08%`) lẫn khả năng chịu dịch (`val_shift4 = 49.88%`) đều thấp hơn CNN gốc. Ngược lại, `cnn w8-flatten-aug2` giữ nguyên số tham số và độ trễ tương đương CNN gốc (`0.163 ms`), chỉ tăng nhẹ thời gian train (`10.4s`), nhưng tăng `val_shift4` từ `61.38%` lên `90.94%` (+29,56 điểm phần trăm).
 
 ## 4. Cấu hình đề xuất
 
-- Ghi model, config và lý do chọn dựa trên `val_acc` và `val_shift4` ở seed 0.
-- Ghi trung bình ± độ lệch chuẩn qua ba seed cho CNN gốc và cấu hình đề xuất. Dùng `val_acc`, `val_shift4` và `test_acc`.
-- Nêu một rủi ro khi dùng cấu hình này ngoài thực tế.
+* **Model và config chọn:** `cnn` với cấu hình `w8-flatten-aug2` (`--augment 2`).
+* **Lý do chọn:** Ở `seed 0`, cấu hình này vượt ngưỡng `val_acc` (`98.04% ≥ 97.88%`) và đạt `val_shift4` cao nhất (`90.94%`, vượt trội so với `63.80%` của `w8-flatten-bn` và `61.38%` của CNN gốc).
+* **Kết quả qua 3 seed (0, 1, 2):**
+
+| Model & Config | val_acc | val_shift4 | test_acc |
+|---|---:|---:|---:|
+| `cnn w8-flatten` (gốc) | 98.17% ± 0.20% | 60.53% ± 1.44% | 98.48% ± 0.08% |
+| `cnn w8-flatten-aug2` (chọn) | 97.95% ± 0.09% | 90.10% ± 0.74% | 98.52% ± 0.04% |
+
+  Cấu hình chọn giữ `test_acc` tương đương (thậm chí nhỉnh hơn nhẹ: `98.52%` so với `98.48%`) đồng thời cải thiện mạnh khả năng nhận diện chữ số bị dịch (`val_shift4` tăng ~29,57 điểm phần trăm, độ lệch chuẩn giảm còn `0.74%`).
+* **Rủi ro khi dùng thực tế:** Mô hình mới chỉ được tăng cường dữ liệu bằng phép dịch tịnh tiến nhỏ (`±2` pixel), nên vẫn dễ giảm độ chính xác nếu gặp chữ số bị dịch lớn hơn, xoay nghiêng, thay đổi tỉ lệ (phóng to/thu nhỏ), hoặc có nhiễu nền phức tạp ngoài phân phối MNIST.
