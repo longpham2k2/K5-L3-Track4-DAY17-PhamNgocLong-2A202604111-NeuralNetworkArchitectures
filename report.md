@@ -27,10 +27,18 @@ Khi xáo cố định các pixel (`--permute`), `raw_mlp` gần như không bị
 | cnn | w8-flatten | 98.38% | 61.38% | 9,098 | 0.150 | 9.8 |
 | cnn | w8-flatten-aug2 | 98.04% | 90.94% | 9,098 | 0.163 | 10.4 |
 | cnn | w8-flatten-bn | 98.14% | 63.80% | 9,146 | 0.197 | 11.0 |
+| cnn_attn | default | 97.94% | 85.00% | 15,306 | 2.291 | 20.5 |
+| gru | default | 97.14% | 52.64% | 22,762 | 0.251 | 6.3 |
 | lstm | default | 97.08% | 49.88% | 24,714 | 0.239 | 6.2 |
+| mamba | default | 96.26% | 39.96% | 18,474 | 3.270 | 274.2 |
+| vit | default | 93.42% | 52.92% | 19,594 | 0.383 | 13.3 |
+| rnn | default | 92.42% | 47.86% | 13,066 | 0.170 | 3.3 |
 
-* **Lọc theo ngưỡng `val_acc`:** CNN gốc đạt `98.38%`, nên ngưỡng tối thiểu (giảm tối đa 0,5 điểm phần trăm) là `97.88%`. Hai cấu hình đạt ngưỡng là `cnn w8-flatten-aug2` (`98.04%`) và `cnn w8-flatten-bn` (`98.14%`).
-* **So sánh kiến trúc khác (`lstm`) và sự đánh đổi:** `lstm` đọc ảnh tuần tự 28 hàng nên train nhanh hơn CNN (`6.2s` so với `9.8s`), nhưng có số tham số gấp 2,7 lần (`24,714` so với `9,098`), độ trễ suy luận `p95_ms` cao hơn (`0.239 ms` so với `0.150 ms`), và cả `val_acc` (`97.08%`) lẫn khả năng chịu dịch (`val_shift4 = 49.88%`) đều thấp hơn CNN gốc. Ngược lại, `cnn w8-flatten-aug2` giữ nguyên số tham số và độ trễ tương đương CNN gốc (`0.163 ms`), chỉ tăng nhẹ thời gian train (`10.4s`), nhưng tăng `val_shift4` từ `61.38%` lên `90.94%` (+29,56 điểm phần trăm).
+* **Lọc theo ngưỡng `val_acc`:** CNN gốc đạt `98.38%`, nên ngưỡng tối thiểu (giảm tối đa 0,5 điểm phần trăm) là `97.88%`. Ba cấu hình đạt ngưỡng là `cnn w8-flatten-aug2` (`98.04%`), `cnn w8-flatten-bn` (`98.14%`) và `cnn_attn` (`97.94%`).
+* **So sánh các kiến trúc khác với CNN gốc và sự đánh đổi:**
+  * `cnn_attn` kết hợp conv stem với self-attention (cùng GAP) nên chịu dịch rất tốt ngay cả khi chưa augment (`val_shift4 = 85.00%`), nhưng phải đánh đổi số tham số lớn hơn (`15,306` so với `9,098`), thời gian train gấp đôi (`20.5s`) và độ trễ `p95_ms` cao gấp ~15 lần (`2.291 ms` so với `0.150 ms`).
+  * Nhóm đọc tuần tự từng hàng (`gru`, `lstm`, `rnn`) train nhanh (`3.3s–6.3s`), nhưng `val_acc` (`92.42%–97.14%`) và `val_shift4` (`47.86%–52.64%`) đều thấp hơn CNN gốc. `mamba` đạt `96.26%` nhưng chậm nhất (`274.2s` train, `3.270 ms` p95) do vòng lặp scan viết bằng Python. `vit` (`93.42%`) chưa hội tụ tốt chỉ trong 2 epoch trên dữ liệu nhỏ.
+  * `cnn w8-flatten-aug2` giữ nguyên số tham số và độ trễ tương đương CNN gốc (`0.163 ms`), train `10.4s`, và đạt `val_shift4` cao nhất (`90.94%`).
 
 ## 4. Cấu hình đề xuất
 
