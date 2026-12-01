@@ -45,3 +45,15 @@ Khi xáo cố định các pixel (`--permute`), `raw_mlp` gần như không bị
 
   Cấu hình chọn giữ `test_acc` tương đương (thậm chí nhỉnh hơn nhẹ: `98.52%` so với `98.48%`) đồng thời cải thiện mạnh khả năng nhận diện chữ số bị dịch (`val_shift4` tăng ~29,57 điểm phần trăm, độ lệch chuẩn giảm còn `0.74%`).
 * **Rủi ro khi dùng thực tế:** Mô hình mới chỉ được tăng cường dữ liệu bằng phép dịch tịnh tiến nhỏ (`±2` pixel), nên vẫn dễ giảm độ chính xác nếu gặp chữ số bị dịch lớn hơn, xoay nghiêng, thay đổi tỉ lệ (phóng to/thu nhỏ), hoặc có nhiễu nền phức tạp ngoài phân phối MNIST.
+
+## 5. Bonus · Diffusion (DDIM, `eta=1`)
+
+Huấn luyện `TinyUNet` (`349,633` tham số) trong 3 epoch trên `mps` (`train_s = 110.2s`, `n_train = 55000`) và sinh 64 ảnh mẫu với số bước gọi mạng khác nhau:
+
+| Số lần gọi mạng | Thời gian sinh 64 ảnh (`seconds_for_64`) | Thời gian mỗi lần gọi (`ms_per_call`) | Chất lượng ảnh quan sát |
+|---:|---:|---:|---|
+| 200 | 2.64 s | 13.2 ms | Nét chữ sắc nét, hình dạng các chữ số rõ ràng nhất. |
+| 20 | 0.26 s | 12.9 ms | Nhanh hơn ~10 lần; chất lượng gần tương đương 200 bước, vẫn đọc rõ chữ số. |
+| 5 | 0.07 s | 13.0 ms | Nhanh hơn ~37,7 lần, nhưng nét bị mờ/nhòe và nhiều mẫu biến dạng khó nhận diện. |
+
+**Nhận xét:** Mỗi lần gọi mạng mất khoảng `13 ms` gần như cố định, nên tổng thời gian sinh ảnh tỉ lệ tuyến tính với số bước lấy mẫu (`2.64s` → `0.26s` → `0.07s`). Dùng DDIM `20` bước cho điểm cân bằng tốt giữa tốc độ và chất lượng, trong khi giảm xuống `5` bước khiến quá trình khử nhiễu quá thô nên mất chi tiết nét chữ.
